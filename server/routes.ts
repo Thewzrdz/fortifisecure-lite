@@ -1,16 +1,31 @@
 import crypto from "node:crypto";
-import type { Express, Request } from "express";
+import type { Express } from "express";
 import { threatTargetSchema } from "@shared/schema";
 import type { AbuseIpData, ProviderResult, ThreatScan, UrlscanData } from "@shared/types";
+import type { AppConfig } from "./config";
 import { parseTarget } from "./indicator";
+import { clientKey, createRateLimiter } from "./rate-limit";
 import { resolvePublicAddresses } from "./resolve";
+import { createScanStore } from "./scan-store";
 import { scanWithVirusTotal } from "./virustotal";
 import { scanWithUrlscan } from "./urlscan";
 import { lookupAbuseIp } from "./abuseipdb";
 
-const TTL_MS = 30 * 60 * 1000;
-const MAX_SCANS = 500;
-const scans = new Map<string, ThreatScan>();
+export const TTL_MS = 30 * 60 * 1000;
+
+export interface Providers {
+  virusTotal: typeof scanWithVirusTotal;
+  urlscan: typeof scanWithUrlscan;
+  abuseIPDB: typeof lookupAbuseIp;
+}
+
+export interface RouteDeps {
+  config: AppConfig;
+  now?: () => number;
+  providers?: Providers;
+  resolveHost?: (hostname: string) => Promise<string[]>;
+  maxScans?: number;
+}
 
 function unavailable<T = unknown>(reason: string): ProviderResult<T> {
   return { status: "not_applicable", reason };
@@ -21,67 +36,57 @@ function refreshStatus(scan: ThreatScan): void {
   scan.status = pending ? "pending" : "complete";
 }
 
-async function runScan(scan: ThreatScan, scanUrl?: string, hostname?: string): Promise<void> {
-  const ipTargets = scan.targetType === "ipv4" || scan.targetType === "ipv6"
-    ? [scan.target] : hostname ? await resolvePublicAddresses(hostname) : [];
-  const abuseLookup = hostname && !ipTargets.length
-    ? Promise.resolve(unavailable<AbuseIpData>("The host did not resolve to a public IP address."))
-    : lookupAbuseIp(ipTargets);
-  await Promise.all([
-    scanWithVirusTotal(scan.target, scan.targetType, existing => {
-      scan.providers.virusTotal = existing;
-      refreshStatus(scan);
-    }).then(result => {
-      scan.providers.virusTotal = result;
-      refreshStatus(scan);
-    }),
-    (scanUrl ? scanWithUrlscan(scanUrl) : Promise.resolve(unavailable<UrlscanData>("urlscan supports URL and domain scans only."))).then(result => {
-      scan.providers.urlscan = result;
-      refreshStatus(scan);
-    }),
-    abuseLookup.then(result => {
-      scan.providers.abuseIPDB = result;
-      refreshStatus(scan);
-    }),
-  ]);
-}
+export function registerRoutes(app: Express, deps: RouteDeps): void {
+  const now = deps.now ?? Date.now;
+  const providers: Providers = deps.providers ?? { virusTotal: scanWithVirusTotal, urlscan: scanWithUrlscan, abuseIPDB: lookupAbuseIp };
+  const resolveHost = deps.resolveHost ?? resolvePublicAddresses;
+  const scans = createScanStore({ maxEntries: deps.maxScans ?? 500, now });
+  const perClient = createRateLimiter({ limit: deps.config.perClientLimit, windowMs: 60_000, now });
+  const global = createRateLimiter({ limit: deps.config.globalLimit, windowMs: 60_000, now });
 
-function clientIp(req: Request): string {
-  return req.ip || req.socket.remoteAddress || "unknown";
-}
+  async function runScan(scan: ThreatScan, scanUrl?: string, hostname?: string): Promise<void> {
+    const ipTargets = scan.targetType === "ipv4" || scan.targetType === "ipv6"
+      ? [scan.target] : hostname ? await resolveHost(hostname) : [];
+    const abuseLookup = hostname && !ipTargets.length
+      ? Promise.resolve(unavailable<AbuseIpData>("The host did not resolve to a public IP address."))
+      : providers.abuseIPDB(ipTargets);
+    await Promise.all([
+      providers.virusTotal(scan.target, scan.targetType, existing => {
+        scan.providers.virusTotal = existing;
+        refreshStatus(scan);
+      }).then(result => {
+        scan.providers.virusTotal = result;
+        refreshStatus(scan);
+      }),
+      (scanUrl ? providers.urlscan(scanUrl) : Promise.resolve(unavailable<UrlscanData>("urlscan supports URL and domain scans only."))).then(result => {
+        scan.providers.urlscan = result;
+        refreshStatus(scan);
+      }),
+      abuseLookup.then(result => {
+        scan.providers.abuseIPDB = result;
+        refreshStatus(scan);
+      }),
+    ]);
+  }
 
-const requests = new Map<string, number[]>();
-function allowScan(req: Request): boolean {
-  const now = Date.now();
-  const ip = clientIp(req);
-  const timestamps = (requests.get(ip) ?? []).filter(value => now - value < 60_000);
-  if (timestamps.length >= 10) return false;
-  timestamps.push(now);
-  requests.set(ip, timestamps);
-  return true;
-}
-
-function pruneScans(): void {
-  const now = Date.now();
-  Array.from(scans.entries()).forEach(([id, scan]) => {
-    if (Date.parse(scan.expiresAt) <= now) scans.delete(id);
-  });
-  while (scans.size >= MAX_SCANS) scans.delete(scans.keys().next().value!);
-}
-
-export function registerRoutes(app: Express): void {
   app.post("/api/scans", (req, res) => {
-    if (!allowScan(req)) return res.status(429).json({ error: "Too many scan requests. Try again in a minute." });
+    if (!perClient.take(clientKey(req.ip ?? req.socket.remoteAddress))) {
+      res.set("Retry-After", "60");
+      return res.status(429).json({ error: "Too many lookup requests. Try again in a minute." });
+    }
+    if (!global.take("all")) {
+      res.set("Retry-After", "60");
+      return res.status(503).json({ error: "The service is busy. Try again in a minute." });
+    }
     const parsed = threatTargetSchema.safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ error: "Request must contain only a non-empty target string." });
     const result = parseTarget(parsed.data.target);
     if (!result.ok) return res.status(400).json({ error: result.error });
     const target = result.value;
-    pruneScans();
-    const now = new Date();
+    const createdAt = now();
     const scan: ThreatScan = {
       id: crypto.randomBytes(24).toString("base64url"), target: target.target, targetType: target.type,
-      createdAt: now.toISOString(), expiresAt: new Date(now.getTime() + TTL_MS).toISOString(),
+      createdAt: new Date(createdAt).toISOString(), expiresAt: new Date(createdAt + TTL_MS).toISOString(),
       status: "pending",
       providers: {
         virusTotal: { status: "pending", reason: "VirusTotal lookup is queued." },
@@ -89,21 +94,19 @@ export function registerRoutes(app: Express): void {
         abuseIPDB: { status: "pending", reason: "AbuseIPDB lookup is queued." },
       },
     };
-    scans.set(scan.id, scan);
+    scans.add(scan);
     void runScan(scan, target.scanUrl, target.hostname);
     return res.status(202).json(scan);
   });
 
   app.get("/api/scans/:id", (req, res) => {
-    pruneScans();
+    res.set("Cache-Control", "no-store");
     const scan = scans.get(req.params.id);
     if (!scan) return res.status(404).json({ error: "Scan was not found or has expired." });
-    res.set("Cache-Control", "no-store");
     return res.json(scan);
   });
 
   app.get("/api/scans/:id/urlscan-screenshot", async (req, res) => {
-    pruneScans();
     const scan = scans.get(req.params.id);
     const screenshot = scan?.providers.urlscan.data?.screenshot;
     if (!screenshot) return res.status(404).json({ error: "Screenshot is not available." });

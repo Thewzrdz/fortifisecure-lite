@@ -21,7 +21,7 @@ export async function setupVite(app: Express, server: Server): Promise<void> {
         process.exit(1);
       },
     },
-    server: { middlewareMode: true, allowedHosts: true, hmr: { server } },
+    server: { middlewareMode: true, hmr: { server } },
     appType: "custom",
   });
 
