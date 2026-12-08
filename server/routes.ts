@@ -7,6 +7,7 @@ import { parseTarget } from "./indicator";
 import { clientKey, createRateLimiter } from "./rate-limit";
 import { resolvePublicAddresses } from "./resolve";
 import { createScanStore } from "./scan-store";
+import { allowedScreenshotUrl, fetchScreenshot } from "./screenshot";
 import { scanWithVirusTotal } from "./virustotal";
 import { scanWithUrlscan } from "./urlscan";
 import { lookupAbuseIp } from "./abuseipdb";
@@ -25,6 +26,7 @@ export interface RouteDeps {
   providers?: Providers;
   resolveHost?: (hostname: string) => Promise<string[]>;
   maxScans?: number;
+  fetchImage?: typeof fetchScreenshot;
 }
 
 function unavailable<T = unknown>(reason: string): ProviderResult<T> {
@@ -40,6 +42,7 @@ export function registerRoutes(app: Express, deps: RouteDeps): void {
   const now = deps.now ?? Date.now;
   const providers: Providers = deps.providers ?? { virusTotal: scanWithVirusTotal, urlscan: scanWithUrlscan, abuseIPDB: lookupAbuseIp };
   const resolveHost = deps.resolveHost ?? resolvePublicAddresses;
+  const fetchImage = deps.fetchImage ?? fetchScreenshot;
   const scans = createScanStore({ maxEntries: deps.maxScans ?? 500, now });
   const perClient = createRateLimiter({ limit: deps.config.perClientLimit, windowMs: 60_000, now });
   const global = createRateLimiter({ limit: deps.config.globalLimit, windowMs: 60_000, now });
@@ -110,21 +113,13 @@ export function registerRoutes(app: Express, deps: RouteDeps): void {
     const scan = scans.get(req.params.id);
     const screenshot = scan?.providers.urlscan.data?.screenshot;
     if (!screenshot) return res.status(404).json({ error: "Screenshot is not available." });
-    let source: URL;
-    try { source = new URL(screenshot); } catch { return res.status(404).json({ error: "Screenshot URL is invalid." }); }
-    if (source.protocol !== "https:" || source.hostname !== "urlscan.io" || !source.pathname.startsWith("/screenshots/")) {
-      return res.status(400).json({ error: "Screenshot source is not permitted." });
-    }
-    try {
-      const response = await fetch(source, { signal: AbortSignal.timeout(12_000) });
-      const contentType = response.headers.get("content-type") ?? "";
-      if (!response.ok || !contentType.startsWith("image/")) return res.status(502).json({ error: "Screenshot could not be fetched." });
-      const body = Buffer.from(await response.arrayBuffer());
-      res.set("Content-Type", contentType);
-      res.set("Cache-Control", "public, max-age=3600, stale-while-revalidate=86400");
-      return res.send(body);
-    } catch {
-      return res.status(504).json({ error: "Screenshot request timed out." });
-    }
+    const source = allowedScreenshotUrl(screenshot);
+    if (!source) return res.status(400).json({ error: "Screenshot source is not permitted." });
+    const result = await fetchImage(source);
+    if (!result.ok) return res.status(result.status).json({ error: result.error });
+    res.set("Content-Type", result.contentType);
+    res.set("Cache-Control", "private, max-age=3600");
+    res.set("Content-Security-Policy", "default-src 'none'; sandbox");
+    return res.send(result.body);
   });
 }
