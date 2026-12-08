@@ -1,9 +1,9 @@
 import crypto from "node:crypto";
-import dns from "node:dns/promises";
-import net from "node:net";
 import type { Express, Request } from "express";
 import { threatTargetSchema } from "@shared/schema";
-import type { ProviderResult, TargetType, ThreatScan, UrlscanData } from "@shared/types";
+import type { AbuseIpData, ProviderResult, ThreatScan, UrlscanData } from "@shared/types";
+import { parseTarget } from "./indicator";
+import { resolvePublicAddresses } from "./resolve";
 import { scanWithVirusTotal } from "./virustotal";
 import { scanWithUrlscan } from "./urlscan";
 import { lookupAbuseIp } from "./abuseipdb";
@@ -11,32 +11,6 @@ import { lookupAbuseIp } from "./abuseipdb";
 const TTL_MS = 30 * 60 * 1000;
 const MAX_SCANS = 500;
 const scans = new Map<string, ThreatScan>();
-
-function isDomain(value: string): boolean {
-  if (value.length > 253 || value.includes("..")) return false;
-  const labels = value.split(".");
-  return labels.length >= 2 && labels.every(label => /^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?$/.test(label));
-}
-
-export function parseTarget(input: string): { target: string; type: TargetType; scanUrl?: string; hostname?: string } {
-  const value = input.trim();
-  if (/^[a-fA-F0-9]{32}$/.test(value)) return { target: value.toLowerCase(), type: "md5" };
-  if (/^[a-fA-F0-9]{40}$/.test(value)) return { target: value.toLowerCase(), type: "sha1" };
-  if (/^[a-fA-F0-9]{64}$/.test(value)) return { target: value.toLowerCase(), type: "sha256" };
-  const ipVersion = net.isIP(value);
-  if (ipVersion === 4) return { target: value, type: "ipv4" };
-  if (ipVersion === 6) return { target: value, type: "ipv6" };
-  if (/^https?:\/\//i.test(value)) {
-    let parsed: URL;
-    try { parsed = new URL(value); } catch { throw new Error("Target must be a valid HTTP or HTTPS URL."); }
-    if (!["http:", "https:"].includes(parsed.protocol) || !parsed.hostname || parsed.username || parsed.password) {
-      throw new Error("Target must be a valid HTTP or HTTPS URL without credentials.");
-    }
-    return { target: parsed.toString(), type: "url", scanUrl: parsed.toString(), hostname: parsed.hostname };
-  }
-  if (isDomain(value)) return { target: value.toLowerCase(), type: "domain", scanUrl: `https://${value}/`, hostname: value };
-  throw new Error("Target must be exactly an IPv4, IPv6, domain, HTTP(S) URL, MD5, SHA-1, or SHA-256 value.");
-}
 
 function unavailable<T = unknown>(reason: string): ProviderResult<T> {
   return { status: "not_applicable", reason };
@@ -47,19 +21,12 @@ function refreshStatus(scan: ThreatScan): void {
   scan.status = pending ? "pending" : "complete";
 }
 
-async function resolveIps(hostname: string): Promise<string[]> {
-  if (net.isIP(hostname)) return [hostname];
-  try {
-    const addresses = await dns.lookup(hostname, { all: true });
-    return Array.from(new Set(addresses.map(address => address.address)));
-  } catch {
-    return [];
-  }
-}
-
 async function runScan(scan: ThreatScan, scanUrl?: string, hostname?: string): Promise<void> {
   const ipTargets = scan.targetType === "ipv4" || scan.targetType === "ipv6"
-    ? [scan.target] : hostname ? await resolveIps(hostname) : [];
+    ? [scan.target] : hostname ? await resolvePublicAddresses(hostname) : [];
+  const abuseLookup = hostname && !ipTargets.length
+    ? Promise.resolve(unavailable<AbuseIpData>("The host did not resolve to a public IP address."))
+    : lookupAbuseIp(ipTargets);
   await Promise.all([
     scanWithVirusTotal(scan.target, scan.targetType, existing => {
       scan.providers.virusTotal = existing;
@@ -72,7 +39,7 @@ async function runScan(scan: ThreatScan, scanUrl?: string, hostname?: string): P
       scan.providers.urlscan = result;
       refreshStatus(scan);
     }),
-    lookupAbuseIp(ipTargets).then(result => {
+    abuseLookup.then(result => {
       scan.providers.abuseIPDB = result;
       refreshStatus(scan);
     }),
@@ -107,10 +74,9 @@ export function registerRoutes(app: Express): void {
     if (!allowScan(req)) return res.status(429).json({ error: "Too many scan requests. Try again in a minute." });
     const parsed = threatTargetSchema.safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ error: "Request must contain only a non-empty target string." });
-    let target: ReturnType<typeof parseTarget>;
-    try { target = parseTarget(parsed.data.target); } catch (error) {
-      return res.status(400).json({ error: error instanceof Error ? error.message : "Invalid target." });
-    }
+    const result = parseTarget(parsed.data.target);
+    if (!result.ok) return res.status(400).json({ error: result.error });
+    const target = result.value;
     pruneScans();
     const now = new Date();
     const scan: ThreatScan = {
