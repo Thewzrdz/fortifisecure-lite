@@ -1,0 +1,65 @@
+import { describe, expect, it } from "vitest";
+import { allowedScreenshotUrl, fetchScreenshot } from "../server/screenshot";
+import { json, mockFetch } from "./helpers";
+
+const UUID = "0b0e1a2c-3d4e-4f50-8a6b-7c8d9e0f1a2b";
+const GOOD = `https://urlscan.io/screenshots/${UUID}.png`;
+
+describe("allowedScreenshotUrl", () => {
+  it("accepts only the exact urlscan screenshot form", () => {
+    expect(allowedScreenshotUrl(GOOD)?.href).toBe(GOOD);
+  });
+  it.each([
+    `http://urlscan.io/screenshots/${UUID}.png`,
+    `https://URLSCAN.IO.evil.example/screenshots/${UUID}.png`,
+    `https://urlscan.io:444/screenshots/${UUID}.png`,
+    `https://a:b@urlscan.io/screenshots/${UUID}.png`,
+    `https://urlscan.io/screenshots/${UUID}.png?x=1`,
+    `https://urlscan.io/screenshots/${UUID}.png#x`,
+    `https://urlscan.io/screenshots/${UUID}.svg`,
+    "https://urlscan.io/screenshots/../../api/v1/search/",
+    "https://urlscan.io/screenshots/%2e%2e/api.png",
+    "https://urlscan.io/",
+    "javascript:alert(1)",
+    "",
+  ])("rejects %s", value => {
+    expect(allowedScreenshotUrl(value)).toBeNull();
+  });
+  it("rejects non-strings", () => {
+    expect(allowedScreenshotUrl(undefined)).toBeNull();
+    expect(allowedScreenshotUrl({ href: GOOD })).toBeNull();
+  });
+});
+
+describe("fetchScreenshot", () => {
+  const url = new URL(GOOD);
+
+  it("refuses redirects", async () => {
+    const { calls } = mockFetch(() => new Response(new Uint8Array([1]), { headers: { "content-type": "image/png" } }));
+    await fetchScreenshot(url);
+    expect(calls[0].init?.redirect).toBe("error");
+  });
+
+  it("returns PNG bytes", async () => {
+    mockFetch(() => new Response(new Uint8Array([137, 80, 78, 71]), { headers: { "content-type": "image/png" } }));
+    const result = await fetchScreenshot(url);
+    expect(result).toMatchObject({ ok: true, contentType: "image/png" });
+  });
+
+  it.each(["image/svg+xml", "text/html", "application/json", ""])("rejects content type %j", async type => {
+    mockFetch(() => new Response("<svg onload=alert(1)>", { headers: type ? { "content-type": type } : {} }));
+    expect(await fetchScreenshot(url)).toEqual({ ok: false, status: 502, error: "Screenshot could not be fetched." });
+  });
+
+  it("rejects a body over the size cap", async () => {
+    mockFetch(() => new Response(new Uint8Array(2048), { headers: { "content-type": "image/png" } }));
+    expect((await fetchScreenshot(url, { maxBytes: 1024 })).ok).toBe(false);
+  });
+
+  it("maps upstream errors and timeouts", async () => {
+    mockFetch(() => json({}, 500));
+    expect(await fetchScreenshot(url)).toMatchObject({ ok: false, status: 502 });
+    mockFetch(() => { throw new DOMException("t", "TimeoutError"); });
+    expect(await fetchScreenshot(url)).toMatchObject({ ok: false, status: 504 });
+  });
+});
