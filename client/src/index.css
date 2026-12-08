@@ -1,0 +1,46 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap');
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 222 28% 7%;
+    --foreground: 210 25% 92%;
+    --card: 222 24% 10%;
+    --card-foreground: 210 25% 92%;
+    --popover: 222 24% 10%;
+    --popover-foreground: 210 25% 92%;
+    --primary: 162 72% 48%;
+    --primary-foreground: 222 28% 7%;
+    --secondary: 220 20% 15%;
+    --secondary-foreground: 210 25% 88%;
+    --muted: 220 18% 14%;
+    --muted-foreground: 215 13% 58%;
+    --accent: 38 92% 61%;
+    --accent-foreground: 222 28% 7%;
+    --destructive: 2 77% 61%;
+    --destructive-foreground: 210 25% 92%;
+    --border: 218 20% 20%;
+    --input: 218 20% 22%;
+    --ring: 162 72% 48%;
+    --radius: .45rem;
+  }
+  * { @apply border-[hsl(var(--border))]; }
+  html { background: hsl(var(--background)); }
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-family: 'IBM Plex Sans', sans-serif;
+  }
+  button, input { font: inherit; }
+  ::selection { background: hsl(var(--primary) / .25); }
+}
+@layer components {
+  .mono { font-family: 'DM Mono', monospace; }
+  .panel { @apply border bg-card/80; border-color: hsl(var(--border)); box-shadow: 0 12px 40px hsl(222 35% 3% / .18); }
+  .eyebrow { @apply mono uppercase tracking-[.16em] text-[10px] font-medium text-muted-foreground; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .scan-pulse { animation: scan-pulse 1.8s ease-in-out infinite; }
+}
+@keyframes scan-pulse { 0%,100% { opacity: .45 } 50% { opacity: 1 } }

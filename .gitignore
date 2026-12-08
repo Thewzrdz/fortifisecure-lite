@@ -1,0 +1,10 @@
+node_modules
+dist
+coverage/
+.DS_Store
+*.log
+*.tgz
+*.tar.gz
+vite.config.ts.timestamp-*
+.env*
+!.env.example

@@ -1,0 +1,2 @@
+import { Link } from "wouter";
+export default function NotFound(){return <div className="mx-auto max-w-xl py-24 text-center"><p className="eyebrow mb-4">404 / route not found</p><h1 className="text-3xl font-semibold">That path is outside the console.</h1><p className="mt-3 text-sm text-muted-foreground">Return to the target triage surface to begin a new assessment.</p><Link href="/" className="mt-7 inline-flex border border-primary px-5 py-3 text-sm text-primary hover:bg-primary/10">Open console</Link></div>}
