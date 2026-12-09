@@ -18,6 +18,8 @@ const errorHandler: ErrorRequestHandler = (error, _req, res, _next) => {
   if (type === "entity.too.large") return res.status(413).json({ error: "Request body is too large." });
   if (type === "entity.parse.failed") return res.status(400).json({ error: "Request body must be valid JSON." });
   if (type) return res.status(400).json({ error: "Request body could not be read." });
+  // Express throws a URIError when a path parameter has a malformed percent-encoding; that is a client error.
+  if (error instanceof URIError) return res.status(400).json({ error: "Request URL is malformed." });
   // Log the error class only: request bodies and provider details stay out of logs.
   console.error(`Unhandled error: ${error instanceof Error ? error.name : "unknown"}`);
   return res.status(500).json({ error: "Internal server error." });

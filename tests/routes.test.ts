@@ -177,3 +177,12 @@ describe("GET /api/scans/:id", () => {
     expect(res.headers["permissions-policy"]).toBe("camera=(), microphone=(), geolocation=(), payment=()");
   });
 });
+
+describe("malformed request URLs", () => {
+  it("answers a malformed percent-encoding in an API path with 400 JSON, not 500", async () => {
+    const { app } = setup();
+    const res = await request(app).get("/api/scans/%E0%A4%A");
+    expect(res.status).toBe(400);
+    expect(res.body).toEqual({ error: "Request URL is malformed." });
+  });
+});
