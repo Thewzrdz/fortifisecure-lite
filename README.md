@@ -1,5 +1,7 @@
 # FortifiSecure Lite
 
+[![CI](https://github.com/Thewzrdz/fortifisecure-lite/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Thewzrdz/fortifisecure-lite/actions/workflows/ci.yml)
+
 A small lookup console for threat indicators. Paste an IP address, domain, URL or file hash. The server queries VirusTotal, urlscan.io and AbuseIPDB in parallel and the page shows what each one reports, side by side.
 
 This is the open version of the lookup console that runs at [fortifisecure.com](https://fortifisecure.com).
