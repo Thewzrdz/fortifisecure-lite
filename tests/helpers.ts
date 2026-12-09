@@ -30,4 +30,5 @@ export function headerOf(init: RequestInit | undefined, name: string): string | 
   return headers.get(name) ?? undefined;
 }
 
-export const FAST = { timeoutMs: 200, pollIntervalMs: 1, deadlineMs: 200 };
+/** Lets queued provider promises settle. */
+export const flush = () => new Promise(resolve => setTimeout(resolve, 0));

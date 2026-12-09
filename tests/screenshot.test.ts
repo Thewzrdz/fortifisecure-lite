@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { allowedScreenshotUrl, fetchScreenshot } from "../server/screenshot";
-import { json, mockFetch } from "./helpers";
+import request from "supertest";
+import { createApp } from "../server/app";
+import { flush, json, mockFetch, unexpected } from "./helpers";
 
 const UUID = "0b0e1a2c-3d4e-4f50-8a6b-7c8d9e0f1a2b";
 const GOOD = `https://urlscan.io/screenshots/${UUID}.png`;
@@ -61,5 +63,50 @@ describe("fetchScreenshot", () => {
     expect(await fetchScreenshot(url)).toMatchObject({ ok: false, status: 502 });
     mockFetch(() => { throw new DOMException("t", "TimeoutError"); });
     expect(await fetchScreenshot(url)).toMatchObject({ ok: false, status: 504 });
+  });
+});
+
+describe("GET /api/scans/:id/urlscan-screenshot", () => {
+  async function scanWithScreenshot(screenshot: string) {
+    const app = createApp({
+      resolveHost: async () => [],
+      providers: {
+        virusTotal: async () => ({ status: "complete", reason: "ok" }),
+        urlscan: async () => ({ status: "complete", reason: "ok", data: { screenshot } }),
+        abuseIPDB: async () => ({ status: "not_applicable", reason: "none" }),
+      },
+    });
+    const { body } = await request(app).post("/api/scans").send({ target: "example.com" });
+    await flush();
+    return { app, path: `/api/scans/${body.id}/urlscan-screenshot` };
+  }
+
+  it("proxies an allowlisted PNG with a sandbox CSP", async () => {
+    const { app, path } = await scanWithScreenshot(GOOD);
+    const { calls } = mockFetch(url => url.href === GOOD
+      ? new Response(new Uint8Array([137, 80, 78, 71]), { headers: { "content-type": "image/png" } })
+      : unexpected(url));
+    const res = await request(app).get(path);
+    expect(res.status).toBe(200);
+    expect(res.headers["content-type"]).toBe("image/png");
+    expect(res.headers["content-security-policy"]).toBe("default-src 'none'; sandbox");
+    expect(calls).toHaveLength(1);
+  });
+
+  it.each([
+    "https://urlscan.io/screenshots/../api/v1/user/quotas/",
+    `https://urlscan.io/screenshots/${UUID}.png?redirect=https://evil.example`,
+    "http://169.254.169.254/latest/meta-data/",
+  ])("refuses %s without fetching", async screenshot => {
+    const { app, path } = await scanWithScreenshot(screenshot);
+    const { stub } = mockFetch(unexpected);
+    const res = await request(app).get(path);
+    expect(res.status).toBe(400);
+    expect(stub).not.toHaveBeenCalled();
+  });
+
+  it("returns 404 for an unknown scan", async () => {
+    const { app } = await scanWithScreenshot(GOOD);
+    expect((await request(app).get("/api/scans/nope/urlscan-screenshot")).status).toBe(404);
   });
 });

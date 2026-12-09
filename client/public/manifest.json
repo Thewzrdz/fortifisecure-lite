@@ -1,0 +1,23 @@
+
+{
+  "name": "Fortifi",
+  "short_name": "Fortifi",
+  "description": "Web Security Scanner",
+  "apple_pay": {
+    "merchantIdentifier": "merchant.com.fortifi.app",
+    "merchantCapabilities": ["supports3DS", "supportsCredit", "supportsDebit"],
+    "supportedNetworks": ["visa", "masterCard", "amex"],
+    "countryCode": "US"
+  },
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#000000",
+  "icons": [
+    {
+      "src": "favicon-96x96.png",
+      "sizes": "96x96",
+      "type": "image/png"
+    }
+  ]
+}

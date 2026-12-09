@@ -3,19 +3,47 @@ import type { TargetType, ThreatScan } from "@shared/types";
 export type ScanHistoryItem = {
   target: string;
   targetType: TargetType;
-  status: ThreatScan["status"];
+  verdict: ThreatScan["verdict"];
   timestamp: string;
   resultId: string;
   result?: ThreatScan;
 };
 
-export const HISTORY_KEY = "fortifisecure-lite.scan-history";
+export const HISTORY_KEY = "fortifisecure.scan-history";
 export const HISTORY_LIMIT = 25;
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value && typeof value === "object");
+}
+
+function isStoredScan(value: unknown): value is ThreatScan {
+  if (!isRecord(value)) return false;
+  if (
+    typeof value.id !== "string" ||
+    typeof value.target !== "string" ||
+    typeof value.targetType !== "string" ||
+    typeof value.status !== "string" ||
+    typeof value.verdict !== "string" ||
+    typeof value.evidence !== "string" ||
+    !Array.isArray(value.contributingProviders) ||
+    !isRecord(value.providers)
+  ) {
+    return false;
+  }
+  const providers = value.providers;
+  return isRecord(providers.virusTotal) && isRecord(providers.urlscan) && isRecord(providers.abuseIPDB);
+}
 
 function validItems(value: unknown): ScanHistoryItem[] {
   return Array.isArray(value)
     ? value.filter((item): item is ScanHistoryItem =>
-        Boolean(item && typeof item === "object" && typeof item.resultId === "string" && typeof item.target === "string"))
+        isRecord(item) &&
+        typeof item.resultId === "string" &&
+        typeof item.target === "string" &&
+        typeof item.targetType === "string" &&
+        typeof item.verdict === "string" &&
+        typeof item.timestamp === "string" &&
+        (item.result === undefined || isStoredScan(item.result)))
     : [];
 }
 
@@ -29,7 +57,7 @@ export function readHistory(): ScanHistoryItem[] {
 
 export function findStoredResult(id: string): ThreatScan | undefined {
   const result = readHistory().find(item => item.resultId === id)?.result;
-  return result && typeof result === "object" && result.providers ? result : undefined;
+  return isStoredScan(result) ? result : undefined;
 }
 
 export function saveHistoryItem(item: ScanHistoryItem): boolean {
@@ -47,14 +75,14 @@ export function saveHistoryItem(item: ScanHistoryItem): boolean {
 }
 
 export function saveScan(scan: ThreatScan): boolean {
-  const settled = scan.status !== "pending";
+  const terminal = scan.status !== "pending";
   return saveHistoryItem({
     target: scan.target,
     targetType: scan.targetType,
-    status: scan.status,
+    verdict: scan.verdict,
     timestamp: scan.createdAt,
     resultId: scan.id,
-    result: settled ? scan : undefined,
+    result: terminal ? scan : undefined,
   });
 }
 

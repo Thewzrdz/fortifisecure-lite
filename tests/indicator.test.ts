@@ -1,11 +1,25 @@
-import { describe, expect, it } from "vitest";
-import { isPublicDomainName, parseTarget } from "../server/indicator";
-import { isPublicAddress } from "../server/ip-policy";
+import { describe, expect, it, vi } from "vitest";
 
-const ok = (input: string) => {
-  const result = parseTarget(input);
-  if (!result.ok) throw new Error(`expected ${input} to parse, got: ${result.error}`);
-  return result.value;
+const { answers, resolverOptions } = vi.hoisted(() => ({
+  answers: { v4: [] as string[] | Error, v6: [] as string[] | Error },
+  resolverOptions: [] as unknown[],
+}));
+vi.mock("node:dns/promises", () => ({
+  Resolver: class {
+    constructor(options: unknown) { resolverOptions.push(options); }
+    resolve4 = async () => { if (answers.v4 instanceof Error) throw answers.v4; return answers.v4; };
+    resolve6 = async () => { if (answers.v6 instanceof Error) throw answers.v6; return answers.v6; };
+  },
+}));
+
+import { isPublicDomainName, NON_PUBLIC_IP, NON_PUBLIC_NAME, parseTarget } from "../server/indicator";
+import { isPublicAddress } from "../server/ip-policy";
+import { MAX_RESOLVED_ADDRESSES, resolvePublicAddresses } from "../server/resolve";
+
+const ok = (input: string) => parseTarget(input);
+const rejects = (input: string): string => {
+  try { parseTarget(input); } catch (error) { return (error as Error).message; }
+  throw new Error(`expected ${JSON.stringify(input)} to be rejected`);
 };
 
 describe("parseTarget: valid indicators", () => {
@@ -13,9 +27,9 @@ describe("parseTarget: valid indicators", () => {
     ["8.8.8.8", "ipv4", "8.8.8.8"],
     ["  1.1.1.1  ", "ipv4", "1.1.1.1"],
     ["2606:4700:4700::1111", "ipv6", "2606:4700:4700::1111"],
-    ["2A00:1450:4001::1", "ipv6", "2a00:1450:4001::1"],
+    ["2A00:1450:4001::1", "ipv6", "2A00:1450:4001::1"],
     ["example.com", "domain", "example.com"],
-    ["Sub.Example.COM.", "domain", "sub.example.com"],
+    ["Sub.Example.COM", "domain", "sub.example.com"],
     ["xn--bcher-kva.de", "domain", "xn--bcher-kva.de"],
     ["https://example.com/path?q=1#frag", "url", "https://example.com/path?q=1#frag"],
     ["HTTP://EXAMPLE.com", "url", "http://example.com/"],
@@ -36,7 +50,7 @@ describe("parseTarget: valid indicators", () => {
 
   it("gives URLs a host to resolve and no host for IP or hash targets", () => {
     expect(ok("https://example.net/a").hostname).toBe("example.net");
-    expect(ok("https://[2606:4700:4700::1111]/").hostname).toBe("2606:4700:4700::1111");
+    expect(ok("https://[2606:4700:4700::1111]/").hostname).toBe("[2606:4700:4700::1111]");
     expect(ok("8.8.8.8").hostname).toBeUndefined();
     expect(ok("d41d8cd98f00b204e9800998ecf8427e").scanUrl).toBeUndefined();
   });
@@ -45,8 +59,8 @@ describe("parseTarget: valid indicators", () => {
     expect(ok("a".repeat(32)).type).toBe("md5");
     expect(ok("a".repeat(40)).type).toBe("sha1");
     expect(ok("a".repeat(64)).type).toBe("sha256");
-    expect(parseTarget("a".repeat(33)).ok).toBe(false);
-    expect(parseTarget("g".repeat(32)).ok).toBe(false);
+    rejects("a".repeat(33));
+    rejects("g".repeat(32));
   });
 });
 
@@ -107,20 +121,24 @@ describe("parseTarget: hostile and invalid input", () => {
     ["' OR 1=1 --", "SQL"],
     ["foo", "single label"],
     [`https://example.com/${"a".repeat(2100)}`, "over length"],
+    ["Example.com.", "trailing dot (never accepted by the live parser)"],
   ])("%j is rejected (%s)", input => {
-    const result = parseTarget(input);
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.error.length).toBeGreaterThan(0);
+    expect(rejects(input).length).toBeGreaterThan(0);
+  });
+
+  it("explains non-public addresses and names", () => {
+    expect(rejects("10.0.0.5")).toBe(NON_PUBLIC_IP);
+    expect(rejects("http://169.254.169.254/")).toBe(NON_PUBLIC_IP);
+    expect(rejects("http://router.lan/")).toBe(NON_PUBLIC_NAME);
+    expect(rejects("db.internal")).toBe(NON_PUBLIC_NAME);
   });
 
   it("does not echo the input back in the error", () => {
-    const result = parseTarget("<img src=x onerror=alert(1)>");
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.error).not.toContain("<img");
+    expect(rejects("<img src=x onerror=alert(1)>")).not.toContain("<img");
   });
 
   it("rejects non-string input defensively", () => {
-    expect(parseTarget(42 as unknown as string).ok).toBe(false);
+    rejects(42 as unknown as string);
   });
 });
 
@@ -140,5 +158,29 @@ describe("isPublicDomainName", () => {
   });
   it("rejects names over 253 characters", () => {
     expect(isPublicDomainName(`${"a.".repeat(127)}com`)).toBe(false);
+  });
+});
+
+describe("resolvePublicAddresses", () => {
+  it("returns literal public IPs without DNS and drops literal private ones", async () => {
+    expect(await resolvePublicAddresses("8.8.8.8")).toEqual(["8.8.8.8"]);
+    expect(await resolvePublicAddresses("10.0.0.5")).toEqual([]);
+  });
+
+  it("filters private answers, dedupes, caps the list and uses a bounded single-try resolver", async () => {
+    resolverOptions.length = 0;
+    answers.v4 = ["10.0.0.1", "93.184.216.34", "93.184.216.34", "169.254.169.254", "127.0.0.1"];
+    answers.v6 = ["::1", "2606:2800:220:1:248:1893:25c8:1946"];
+    expect(await resolvePublicAddresses("example.com")).toEqual(["93.184.216.34", "2606:2800:220:1:248:1893:25c8:1946"]);
+    expect(resolverOptions[0]).toEqual({ timeout: 3_000, tries: 1 });
+    answers.v4 = Array.from({ length: 20 }, (_, i) => `8.8.4.${i + 1}`);
+    answers.v6 = [];
+    expect(await resolvePublicAddresses("many.example.com")).toHaveLength(MAX_RESOLVED_ADDRESSES);
+  });
+
+  it("returns an empty list when DNS fails or times out", async () => {
+    answers.v4 = new Error("ETIMEOUT");
+    answers.v6 = new Error("ENODATA");
+    expect(await resolvePublicAddresses("slow.example.com")).toEqual([]);
   });
 });

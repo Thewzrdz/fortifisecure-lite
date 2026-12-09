@@ -19,9 +19,9 @@ export function createRateLimiter({ limit, windowMs, maxKeys = 10_000, now = Dat
   const hits = new Map<string, number[]>();
 
   function sweep(at: number): void {
-    for (const [key, times] of hits) {
+    Array.from(hits.entries()).forEach(([key, times]) => {
       if (!times.length || at - times[times.length - 1] >= windowMs) hits.delete(key);
-    }
+    });
   }
 
   return {

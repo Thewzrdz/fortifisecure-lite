@@ -1,15 +1,18 @@
 import express, { type ErrorRequestHandler } from "express";
 import helmet from "helmet";
-import type { AppConfig } from "./config";
+import { readConfig, type AppConfig } from "./config";
 import { apiCors } from "./cors";
+import { originAuth } from "./origin-auth";
 import { registerRoutes, type RouteDeps } from "./routes";
 
-export interface CreateAppOptions extends Omit<RouteDeps, "config"> {
-  config: AppConfig;
-  /** Enables the Content-Security-Policy header. Off in development because Vite injects inline scripts. */
-  contentSecurityPolicy?: boolean;
+export interface CreateAppOptions extends RouteDeps {
+  /** Production enables helmet's Content-Security-Policy (off in development because Vite injects inline scripts). */
+  isProduction?: boolean;
+  /** Defaults to readConfig(process.env); every setting has a safe default. */
+  config?: AppConfig;
 }
 
+/** JSON errors instead of Express's HTML page for unreadable, malformed or oversized request bodies. */
 const errorHandler: ErrorRequestHandler = (error, _req, res, _next) => {
   const type = (error as { type?: string })?.type;
   if (type === "entity.too.large") return res.status(413).json({ error: "Request body is too large." });
@@ -20,37 +23,27 @@ const errorHandler: ErrorRequestHandler = (error, _req, res, _next) => {
   return res.status(500).json({ error: "Internal server error." });
 };
 
-/** Builds the Express app with security middleware and the API routes. Static files are added by the caller. */
-export function createApp(options: CreateAppOptions): express.Express {
+/** Builds the Express app with security middleware and the API routes. Static files and Vite are added by the caller. */
+export function createApp(options: CreateAppOptions = {}): express.Express {
+  const config = options.config ?? readConfig();
   const app = express();
   app.disable("x-powered-by");
-  app.set("trust proxy", options.config.trustProxy);
-  app.use(helmet({
-    contentSecurityPolicy: options.contentSecurityPolicy ? {
-      useDefaults: false,
-      directives: {
-        defaultSrc: ["'self'"],
-        scriptSrc: ["'self'"],
-        styleSrc: ["'self'", "https://fonts.googleapis.com"],
-        fontSrc: ["'self'", "https://fonts.gstatic.com"],
-        imgSrc: ["'self'", "data:"],
-        connectSrc: ["'self'"],
-        manifestSrc: ["'self'"],
-        objectSrc: ["'none'"],
-        baseUri: ["'self'"],
-        formAction: ["'self'"],
-        frameAncestors: ["'none'"],
-      },
-    } : false,
-    crossOriginResourcePolicy: { policy: "same-origin" },
-  }));
+  app.set("trust proxy", config.trustProxy);
+  app.use(helmet({ contentSecurityPolicy: options.isProduction ? undefined : false, crossOriginResourcePolicy: { policy: "same-origin" } }));
   app.use((_req, res, next) => {
     res.set("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=()");
     next();
   });
-  app.use("/api", apiCors(options.config.allowedOrigins));
+  // Origin authentication, only when ORIGIN_AUTH_SECRET is configured. It sits after the security
+  // headers, so refusals carry them, and before CORS, body parsing, the routes and the static
+  // files index.ts adds, so a refused request reaches none of them (nor the rate limiter).
+  if (config.originAuthSecret) {
+    app.use(originAuth({ secret: config.originAuthSecret, canonicalOrigin: config.canonicalOrigin }));
+  }
+  // Same-origin by default; cross-origin browser calls only from ALLOWED_ORIGINS, never with credentials.
+  app.use("/api", apiCors(config.allowedOrigins));
   app.use(express.json({ limit: "16kb" }));
-  registerRoutes(app, options);
+  registerRoutes(app, { ...options, perClientLimit: config.perClientLimit, globalLimit: config.globalLimit });
   app.use("/api", (_req, res) => res.status(404).json({ error: "API endpoint not found." }));
   app.use(errorHandler);
   return app;

@@ -1,0 +1,797 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`live scoring characterization > abuseipdb 95 recent high category capped at 100 1`] = `
+{
+  "confidence": 100,
+  "contributingProviders": [
+    "abuseIPDB",
+  ],
+  "evidence": "AbuseIPDB 400 reports.",
+  "evidenceLine": "AbuseIPDB 400 reports.",
+  "partialEvidence": false,
+  "scores": {
+    "abuseIPDB": 100,
+    "urlscan": 0,
+    "virusTotal": 0,
+  },
+  "status": "complete",
+  "verdict": "malicious",
+}
+`;
+
+exports[`live scoring characterization > abuseipdb confidence 14 old report 1`] = `
+{
+  "confidence": 14,
+  "contributingProviders": [
+    "abuseIPDB",
+  ],
+  "evidence": "AbuseIPDB 1 report.",
+  "evidenceLine": "AbuseIPDB 1 report.",
+  "partialEvidence": false,
+  "scores": {
+    "abuseIPDB": 14,
+    "urlscan": 0,
+    "virusTotal": 0,
+  },
+  "status": "complete",
+  "verdict": "no_threats_detected",
+}
+`;
+
+exports[`live scoring characterization > abuseipdb confidence 15 old report 1`] = `
+{
+  "confidence": 15,
+  "contributingProviders": [
+    "abuseIPDB",
+  ],
+  "evidence": "AbuseIPDB 2 reports.",
+  "evidenceLine": "AbuseIPDB 2 reports.",
+  "partialEvidence": false,
+  "scores": {
+    "abuseIPDB": 15,
+    "urlscan": 0,
+    "virusTotal": 0,
+  },
+  "status": "complete",
+  "verdict": "low_risk",
+}
+`;
+
+exports[`live scoring characterization > abuseipdb confidence 30 recent with high-abuse category 1`] = `
+{
+  "confidence": 50,
+  "contributingProviders": [
+    "abuseIPDB",
+  ],
+  "evidence": "AbuseIPDB 3 reports.",
+  "evidenceLine": "AbuseIPDB 3 reports.",
+  "partialEvidence": false,
+  "scores": {
+    "abuseIPDB": 50,
+    "urlscan": 0,
+    "virusTotal": 0,
+  },
+  "status": "complete",
+  "verdict": "suspicious",
+}
+`;
+
+exports[`live scoring characterization > abuseipdb confidence 30 reported within 24 hours 1`] = `
+{
+  "confidence": 40,
+  "contributingProviders": [
+    "abuseIPDB",
+  ],
+  "evidence": "AbuseIPDB 3 reports.",
+  "evidenceLine": "AbuseIPDB 3 reports.",
+  "partialEvidence": false,
+  "scores": {
+    "abuseIPDB": 40,
+    "urlscan": 0,
+    "virusTotal": 0,
+  },
+  "status": "complete",
+  "verdict": "suspicious",
+}
+`;
+
+exports[`live scoring characterization > abuseipdb missing confidence and unparseable dates 1`] = `
+{
+  "confidence": 0,
+  "contributingProviders": [
+    "abuseIPDB",
+  ],
+  "evidence": "AbuseIPDB 1 report.",
+  "evidenceLine": "AbuseIPDB 1 report.",
+  "partialEvidence": false,
+  "scores": {
+    "abuseIPDB": 0,
+    "urlscan": 0,
+    "virusTotal": 0,
+  },
+  "status": "complete",
+  "verdict": "no_threats_detected",
+}
+`;
+
+exports[`live scoring characterization > abuseipdb newest date taken from the report list 1`] = `
+{
+  "confidence": 70,
+  "contributingProviders": [
+    "abuseIPDB",
+  ],
+  "evidence": "AbuseIPDB 2 reports.",
+  "evidenceLine": "AbuseIPDB 2 reports.",
+  "partialEvidence": false,
+  "scores": {
+    "abuseIPDB": 70,
+    "urlscan": 0,
+    "virusTotal": 0,
+  },
+  "status": "complete",
+  "verdict": "malicious",
+}
+`;
+
+exports[`live scoring characterization > abuseipdb several addresses, highest wins 1`] = `
+{
+  "confidence": 60,
+  "contributingProviders": [
+    "abuseIPDB",
+  ],
+  "evidence": "AbuseIPDB 8 reports.",
+  "evidenceLine": "AbuseIPDB 8 reports.",
+  "partialEvidence": false,
+  "scores": {
+    "abuseIPDB": 60,
+    "urlscan": 0,
+    "virusTotal": 0,
+  },
+  "status": "complete",
+  "verdict": "suspicious",
+}
+`;
+
+exports[`live scoring characterization > abuseipdb whitelisted with high confidence 1`] = `
+{
+  "confidence": 0,
+  "contributingProviders": [
+    "abuseIPDB",
+  ],
+  "evidence": "AbuseIPDB: whitelisted (12 reports, 80% confidence).",
+  "evidenceLine": "AbuseIPDB: whitelisted (12 reports, 80% confidence).",
+  "partialEvidence": false,
+  "scores": {
+    "abuseIPDB": 0,
+    "urlscan": 0,
+    "virusTotal": 0,
+  },
+  "status": "complete",
+  "verdict": "no_threats_detected",
+}
+`;
+
+exports[`live scoring characterization > abuseipdb zero confidence 1`] = `
+{
+  "confidence": 0,
+  "contributingProviders": [
+    "abuseIPDB",
+  ],
+  "evidence": "AbuseIPDB 0 reports.",
+  "evidenceLine": "AbuseIPDB 0 reports.",
+  "partialEvidence": false,
+  "scores": {
+    "abuseIPDB": 0,
+    "urlscan": 0,
+    "virusTotal": 0,
+  },
+  "status": "complete",
+  "verdict": "no_threats_detected",
+}
+`;
+
+exports[`live scoring characterization > all providers pending 1`] = `
+{
+  "confidence": null,
+  "contributingProviders": [],
+  "evidence": "Waiting for all applicable providers to finish.",
+  "evidenceLine": "No completed provider evidence.",
+  "partialEvidence": false,
+  "scores": {
+    "abuseIPDB": 0,
+    "urlscan": 0,
+    "virusTotal": 0,
+  },
+  "status": "pending",
+  "verdict": "unknown",
+}
+`;
+
+exports[`live scoring characterization > boundary 39 stays low risk 1`] = `
+{
+  "confidence": 39,
+  "contributingProviders": [
+    "abuseIPDB",
+  ],
+  "evidence": "AbuseIPDB 4 reports.",
+  "evidenceLine": "AbuseIPDB 4 reports.",
+  "partialEvidence": false,
+  "scores": {
+    "abuseIPDB": 39,
+    "urlscan": 0,
+    "virusTotal": 0,
+  },
+  "status": "complete",
+  "verdict": "low_risk",
+}
+`;
+
+exports[`live scoring characterization > boundary 40 is suspicious 1`] = `
+{
+  "confidence": 40,
+  "contributingProviders": [
+    "abuseIPDB",
+  ],
+  "evidence": "AbuseIPDB 4 reports.",
+  "evidenceLine": "AbuseIPDB 4 reports.",
+  "partialEvidence": false,
+  "scores": {
+    "abuseIPDB": 40,
+    "urlscan": 0,
+    "virusTotal": 0,
+  },
+  "status": "complete",
+  "verdict": "suspicious",
+}
+`;
+
+exports[`live scoring characterization > boundary 69 stays suspicious 1`] = `
+{
+  "confidence": 69,
+  "contributingProviders": [
+    "abuseIPDB",
+  ],
+  "evidence": "AbuseIPDB 4 reports.",
+  "evidenceLine": "AbuseIPDB 4 reports.",
+  "partialEvidence": false,
+  "scores": {
+    "abuseIPDB": 69,
+    "urlscan": 0,
+    "virusTotal": 0,
+  },
+  "status": "complete",
+  "verdict": "suspicious",
+}
+`;
+
+exports[`live scoring characterization > boundary 70 is malicious 1`] = `
+{
+  "confidence": 70,
+  "contributingProviders": [
+    "abuseIPDB",
+  ],
+  "evidence": "AbuseIPDB 4 reports.",
+  "evidenceLine": "AbuseIPDB 4 reports.",
+  "partialEvidence": false,
+  "scores": {
+    "abuseIPDB": 70,
+    "urlscan": 0,
+    "virusTotal": 0,
+  },
+  "status": "complete",
+  "verdict": "malicious",
+}
+`;
+
+exports[`live scoring characterization > every provider not applicable 1`] = `
+{
+  "confidence": null,
+  "contributingProviders": [],
+  "evidence": "No provider completed with usable evidence.",
+  "evidenceLine": "No completed provider evidence.",
+  "partialEvidence": false,
+  "scores": {
+    "abuseIPDB": 0,
+    "urlscan": 0,
+    "virusTotal": 0,
+  },
+  "status": "inconclusive",
+  "verdict": "inconclusive",
+}
+`;
+
+exports[`live scoring characterization > no provider completed, all inconclusive 1`] = `
+{
+  "confidence": null,
+  "contributingProviders": [],
+  "evidence": "No provider completed with usable evidence.",
+  "evidenceLine": "No completed provider evidence.",
+  "partialEvidence": true,
+  "scores": {
+    "abuseIPDB": 0,
+    "urlscan": 0,
+    "virusTotal": 0,
+  },
+  "status": "inconclusive",
+  "verdict": "inconclusive",
+}
+`;
+
+exports[`live scoring characterization > no provider completed, one error 1`] = `
+{
+  "confidence": null,
+  "contributingProviders": [],
+  "evidence": "No provider completed with usable evidence.",
+  "evidenceLine": "No completed provider evidence.",
+  "partialEvidence": true,
+  "scores": {
+    "abuseIPDB": 0,
+    "urlscan": 0,
+    "virusTotal": 0,
+  },
+  "status": "error",
+  "verdict": "inconclusive",
+}
+`;
+
+exports[`live scoring characterization > partial evidence and every score zero 1`] = `
+{
+  "confidence": null,
+  "contributingProviders": [
+    "virusTotal",
+    "abuseIPDB",
+  ],
+  "evidence": "0 of 90 VirusTotal engines flagged this; AbuseIPDB 0 reports. Evidence is incomplete, so no clean verdict can be issued.",
+  "evidenceLine": "0 of 90 VirusTotal engines flagged this; AbuseIPDB 0 reports.",
+  "partialEvidence": true,
+  "scores": {
+    "abuseIPDB": 0,
+    "urlscan": 0,
+    "virusTotal": 0,
+  },
+  "status": "inconclusive",
+  "verdict": "inconclusive",
+}
+`;
+
+exports[`live scoring characterization > partial evidence with a positive score 1`] = `
+{
+  "confidence": 65,
+  "contributingProviders": [
+    "virusTotal",
+  ],
+  "evidence": "1 of 91 VirusTotal engines flagged this (Fortinet: Malware).",
+  "evidenceLine": "1 of 91 VirusTotal engines flagged this (Fortinet: Malware).",
+  "partialEvidence": true,
+  "scores": {
+    "abuseIPDB": 0,
+    "urlscan": 0,
+    "virusTotal": 65,
+  },
+  "status": "complete",
+  "verdict": "suspicious",
+}
+`;
+
+exports[`live scoring characterization > single report wording 1`] = `
+{
+  "confidence": 20,
+  "contributingProviders": [
+    "abuseIPDB",
+  ],
+  "evidence": "AbuseIPDB 1 report.",
+  "evidenceLine": "AbuseIPDB 1 report.",
+  "partialEvidence": false,
+  "scores": {
+    "abuseIPDB": 20,
+    "urlscan": 0,
+    "virusTotal": 0,
+  },
+  "status": "complete",
+  "verdict": "low_risk",
+}
+`;
+
+exports[`live scoring characterization > three corroborating providers 1`] = `
+{
+  "confidence": 75,
+  "contributingProviders": [
+    "virusTotal",
+    "urlscan",
+    "abuseIPDB",
+  ],
+  "evidence": "1 of 91 VirusTotal engines flagged this (Quttera: malicious); AbuseIPDB 9 reports; urlscan scored 45.",
+  "evidenceLine": "1 of 91 VirusTotal engines flagged this (Quttera: malicious); AbuseIPDB 9 reports; urlscan scored 45.",
+  "partialEvidence": false,
+  "scores": {
+    "abuseIPDB": 40,
+    "urlscan": 45,
+    "virusTotal": 60,
+  },
+  "status": "complete",
+  "verdict": "malicious",
+}
+`;
+
+exports[`live scoring characterization > two corroborating providers 1`] = `
+{
+  "confidence": 70,
+  "contributingProviders": [
+    "virusTotal",
+    "urlscan",
+    "abuseIPDB",
+  ],
+  "evidence": "1 of 91 VirusTotal engines flagged this (Quttera: malicious); AbuseIPDB 1 report; urlscan scored 45.",
+  "evidenceLine": "1 of 91 VirusTotal engines flagged this (Quttera: malicious); AbuseIPDB 1 report; urlscan scored 45.",
+  "partialEvidence": false,
+  "scores": {
+    "abuseIPDB": 5,
+    "urlscan": 45,
+    "virusTotal": 60,
+  },
+  "status": "complete",
+  "verdict": "malicious",
+}
+`;
+
+exports[`live scoring characterization > urlscan brand that does not match a keyword 1`] = `
+{
+  "confidence": 10,
+  "contributingProviders": [
+    "urlscan",
+  ],
+  "evidence": "urlscan scored 10.",
+  "evidenceLine": "urlscan scored 10.",
+  "partialEvidence": false,
+  "scores": {
+    "abuseIPDB": 0,
+    "urlscan": 10,
+    "virusTotal": 0,
+  },
+  "status": "complete",
+  "verdict": "no_threats_detected",
+}
+`;
+
+exports[`live scoring characterization > urlscan clean 1`] = `
+{
+  "confidence": 0,
+  "contributingProviders": [
+    "urlscan",
+  ],
+  "evidence": "urlscan clean.",
+  "evidenceLine": "urlscan clean.",
+  "partialEvidence": false,
+  "scores": {
+    "abuseIPDB": 0,
+    "urlscan": 0,
+    "virusTotal": 0,
+  },
+  "status": "complete",
+  "verdict": "no_threats_detected",
+}
+`;
+
+exports[`live scoring characterization > urlscan impersonation category 1`] = `
+{
+  "confidence": 30,
+  "contributingProviders": [
+    "urlscan",
+  ],
+  "evidence": "urlscan scored 10.",
+  "evidenceLine": "urlscan scored 10.",
+  "partialEvidence": false,
+  "scores": {
+    "abuseIPDB": 0,
+    "urlscan": 30,
+    "virusTotal": 0,
+  },
+  "status": "complete",
+  "verdict": "low_risk",
+}
+`;
+
+exports[`live scoring characterization > urlscan malicious flag with zero score 1`] = `
+{
+  "confidence": 90,
+  "contributingProviders": [
+    "urlscan",
+  ],
+  "evidence": "urlscan marked malicious.",
+  "evidenceLine": "urlscan marked malicious.",
+  "partialEvidence": false,
+  "scores": {
+    "abuseIPDB": 0,
+    "urlscan": 90,
+    "virusTotal": 0,
+  },
+  "status": "complete",
+  "verdict": "malicious",
+}
+`;
+
+exports[`live scoring characterization > urlscan negative score 1`] = `
+{
+  "confidence": 0,
+  "contributingProviders": [
+    "urlscan",
+  ],
+  "evidence": "urlscan clean.",
+  "evidenceLine": "urlscan clean.",
+  "partialEvidence": false,
+  "scores": {
+    "abuseIPDB": 0,
+    "urlscan": 0,
+    "virusTotal": 0,
+  },
+  "status": "complete",
+  "verdict": "no_threats_detected",
+}
+`;
+
+exports[`live scoring characterization > urlscan score 30 with phishing tag 1`] = `
+{
+  "confidence": 50,
+  "contributingProviders": [
+    "urlscan",
+  ],
+  "evidence": "urlscan scored 30.",
+  "evidenceLine": "urlscan scored 30.",
+  "partialEvidence": false,
+  "scores": {
+    "abuseIPDB": 0,
+    "urlscan": 50,
+    "virusTotal": 0,
+  },
+  "status": "complete",
+  "verdict": "suspicious",
+}
+`;
+
+exports[`live scoring characterization > urlscan score above 100 1`] = `
+{
+  "confidence": 100,
+  "contributingProviders": [
+    "urlscan",
+  ],
+  "evidence": "urlscan scored 120.",
+  "evidenceLine": "urlscan scored 120.",
+  "partialEvidence": false,
+  "scores": {
+    "abuseIPDB": 0,
+    "urlscan": 100,
+    "virusTotal": 0,
+  },
+  "status": "complete",
+  "verdict": "malicious",
+}
+`;
+
+exports[`live scoring characterization > urlscan without verdicts 1`] = `
+{
+  "confidence": 0,
+  "contributingProviders": [
+    "urlscan",
+  ],
+  "evidence": "urlscan clean.",
+  "evidenceLine": "urlscan clean.",
+  "partialEvidence": false,
+  "scores": {
+    "abuseIPDB": 0,
+    "urlscan": 0,
+    "virusTotal": 0,
+  },
+  "status": "complete",
+  "verdict": "no_threats_detected",
+}
+`;
+
+exports[`live scoring characterization > virustotal clean only 1`] = `
+{
+  "confidence": 0,
+  "contributingProviders": [
+    "virusTotal",
+  ],
+  "evidence": "0 of 90 VirusTotal engines flagged this.",
+  "evidenceLine": "0 of 90 VirusTotal engines flagged this.",
+  "partialEvidence": false,
+  "scores": {
+    "abuseIPDB": 0,
+    "urlscan": 0,
+    "virusTotal": 0,
+  },
+  "status": "complete",
+  "verdict": "no_threats_detected",
+}
+`;
+
+exports[`live scoring characterization > virustotal complete without stats 1`] = `
+{
+  "confidence": 65,
+  "contributingProviders": [
+    "virusTotal",
+  ],
+  "evidence": "1 of 0 VirusTotal engines flagged this (Microsoft: Trojan:Win32).",
+  "evidenceLine": "1 of 0 VirusTotal engines flagged this (Microsoft: Trojan:Win32).",
+  "partialEvidence": false,
+  "scores": {
+    "abuseIPDB": 0,
+    "urlscan": 0,
+    "virusTotal": 65,
+  },
+  "status": "complete",
+  "verdict": "suspicious",
+}
+`;
+
+exports[`live scoring characterization > virustotal engine name not in the list after normalization 1`] = `
+{
+  "confidence": 60,
+  "contributingProviders": [
+    "virusTotal",
+  ],
+  "evidence": "1 of 91 VirusTotal engines flagged this (Palo Alto Networks: malware).",
+  "evidenceLine": "1 of 91 VirusTotal engines flagged this (Palo Alto Networks: malware).",
+  "partialEvidence": false,
+  "scores": {
+    "abuseIPDB": 0,
+    "urlscan": 0,
+    "virusTotal": 60,
+  },
+  "status": "complete",
+  "verdict": "suspicious",
+}
+`;
+
+exports[`live scoring characterization > virustotal malicious and suspicious mix capped at 100 1`] = `
+{
+  "confidence": 100,
+  "contributingProviders": [
+    "virusTotal",
+  ],
+  "evidence": "7 of 97 VirusTotal engines flagged this (ESET: phishing, Fortinet: Phishing, Sophos: phishing).",
+  "evidenceLine": "7 of 97 VirusTotal engines flagged this (ESET: phishing, Fortinet: Phishing, Sophos: phishing).",
+  "partialEvidence": false,
+  "scores": {
+    "abuseIPDB": 0,
+    "urlscan": 0,
+    "virusTotal": 100,
+  },
+  "status": "complete",
+  "verdict": "malicious",
+}
+`;
+
+exports[`live scoring characterization > virustotal one malicious high-reputation engine 1`] = `
+{
+  "confidence": 65,
+  "contributingProviders": [
+    "virusTotal",
+  ],
+  "evidence": "1 of 91 VirusTotal engines flagged this (Kaspersky: phishing).",
+  "evidenceLine": "1 of 91 VirusTotal engines flagged this (Kaspersky: phishing).",
+  "partialEvidence": false,
+  "scores": {
+    "abuseIPDB": 0,
+    "urlscan": 0,
+    "virusTotal": 65,
+  },
+  "status": "complete",
+  "verdict": "suspicious",
+}
+`;
+
+exports[`live scoring characterization > virustotal one malicious low-reputation engine 1`] = `
+{
+  "confidence": 60,
+  "contributingProviders": [
+    "virusTotal",
+  ],
+  "evidence": "1 of 91 VirusTotal engines flagged this (Quttera: malicious site).",
+  "evidenceLine": "1 of 91 VirusTotal engines flagged this (Quttera: malicious site).",
+  "partialEvidence": false,
+  "scores": {
+    "abuseIPDB": 0,
+    "urlscan": 0,
+    "virusTotal": 60,
+  },
+  "status": "complete",
+  "verdict": "suspicious",
+}
+`;
+
+exports[`live scoring characterization > virustotal one suspicious 1`] = `
+{
+  "confidence": 25,
+  "contributingProviders": [
+    "virusTotal",
+  ],
+  "evidence": "1 of 91 VirusTotal engines flagged this (SomeEngine: suspicious).",
+  "evidenceLine": "1 of 91 VirusTotal engines flagged this (SomeEngine: suspicious).",
+  "partialEvidence": false,
+  "scores": {
+    "abuseIPDB": 0,
+    "urlscan": 0,
+    "virusTotal": 25,
+  },
+  "status": "complete",
+  "verdict": "low_risk",
+}
+`;
+
+exports[`live scoring characterization > virustotal pending with an existing report, others complete 1`] = `
+{
+  "confidence": null,
+  "contributingProviders": [
+    "urlscan",
+    "abuseIPDB",
+  ],
+  "evidence": "Waiting for all applicable providers to finish.",
+  "evidenceLine": "AbuseIPDB 0 reports; urlscan clean.",
+  "partialEvidence": false,
+  "scores": {
+    "abuseIPDB": 0,
+    "urlscan": 0,
+    "virusTotal": 65,
+  },
+  "status": "pending",
+  "verdict": "unknown",
+}
+`;
+
+exports[`live scoring characterization > virustotal ten suspicious caps at 55 1`] = `
+{
+  "confidence": 55,
+  "contributingProviders": [
+    "virusTotal",
+  ],
+  "evidence": "10 of 100 VirusTotal engines flagged this (S0: suspicious site, S1: suspicious site, S2: suspicious site).",
+  "evidenceLine": "10 of 100 VirusTotal engines flagged this (S0: suspicious site, S1: suspicious site, S2: suspicious site).",
+  "partialEvidence": false,
+  "scores": {
+    "abuseIPDB": 0,
+    "urlscan": 0,
+    "virusTotal": 55,
+  },
+  "status": "complete",
+  "verdict": "suspicious",
+}
+`;
+
+exports[`live scoring characterization > virustotal three suspicious 1`] = `
+{
+  "confidence": 35,
+  "contributingProviders": [
+    "virusTotal",
+  ],
+  "evidence": "3 of 93 VirusTotal engines flagged this (A: spam, B: suspicious, C: unwanted).",
+  "evidenceLine": "3 of 93 VirusTotal engines flagged this (A: spam, B: suspicious, C: unwanted).",
+  "partialEvidence": false,
+  "scores": {
+    "abuseIPDB": 0,
+    "urlscan": 0,
+    "virusTotal": 35,
+  },
+  "status": "complete",
+  "verdict": "low_risk",
+}
+`;
+
+exports[`live scoring characterization > virustotal two malicious high-reputation engines (name normalization) 1`] = `
+{
+  "confidence": 75,
+  "contributingProviders": [
+    "virusTotal",
+  ],
+  "evidence": "2 of 92 VirusTotal engines flagged this (Google Safebrowsing: phishing, Trend-Micro: malicious).",
+  "evidenceLine": "2 of 92 VirusTotal engines flagged this (Google Safebrowsing: phishing, Trend-Micro: malicious).",
+  "partialEvidence": false,
+  "scores": {
+    "abuseIPDB": 0,
+    "urlscan": 0,
+    "virusTotal": 75,
+  },
+  "status": "complete",
+  "verdict": "malicious",
+}
+`;
