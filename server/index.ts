@@ -2,6 +2,7 @@ import { createServer } from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createApp } from "./app";
+import { listenHost } from "./listen";
 import { registerStatic } from "./static";
 import { setupVite } from "./vite";
 
@@ -19,5 +20,6 @@ if (isProduction) {
 
 // An empty PORT counts as unset (Number("") would be 0, a random port).
 const port = Number(process.env.PORT || 5000);
-httpServer.listen(port, "0.0.0.0", () => console.log(`Server listening on ${port}`));
+const host = listenHost();
+httpServer.listen(port, host, () => console.log(`Server listening on http://${host}:${port}`));
 export { app };
