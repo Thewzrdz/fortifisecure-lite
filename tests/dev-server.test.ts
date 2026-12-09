@@ -1,0 +1,36 @@
+import { createServer } from "node:http";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import express from "express";
+import request from "supertest";
+import type { ViteDevServer } from "vite";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { setupVite } from "../server/vite";
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+// Vite serves files by absolute path under /@fs/, for example /@fs/home/user/repo/package.json.
+const packageJsonPath = "/@fs/" + path.join(root, "package.json").split(path.sep).join("/").replace(/^\/+/, "");
+
+describe("development server (Vite middleware)", () => {
+  const app = express();
+  let vite: ViteDevServer | undefined;
+
+  beforeAll(async () => {
+    vite = await setupVite(app, createServer(app));
+  }, 60_000);
+
+  afterAll(async () => {
+    await vite?.close();
+  });
+
+  it("refuses a request whose Host is not localhost or an IP address (DNS rebinding)", async () => {
+    const res = await request(app).get(packageJsonPath).set("Host", "attacker.example");
+    expect(res.status).toBe(403);
+  });
+
+  it("still serves the request when the Host is 127.0.0.1", async () => {
+    const res = await request(app).get(packageJsonPath).set("Host", "127.0.0.1:5000");
+    expect(res.status).toBe(200);
+  });
+
+});
