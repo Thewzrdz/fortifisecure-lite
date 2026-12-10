@@ -55,6 +55,7 @@ All settings are listed in `.env.example`. None is required.
 * Client addresses are taken from the proxy chain by a measured trust policy. Anything a client puts at the left of `X-Forwarded-For` is ignored (`server/proxy-trust.ts`). `TRUST_PROXY` overrides the policy.
 * Optional origin authentication: when `ORIGIN_AUTH_SECRET` is set, requests must carry the secret in the `X-Origin-Auth` header or are refused (`server/origin-auth.ts`).
 * Helmet sets security headers. In production its default Content-Security-Policy is on (`server/app.ts`).
+* The app sends `Strict-Transport-Security: max-age=63072000; includeSubDomains`, without `preload`. If your host adds its own header, set `HSTS_MODE=platform` and the app sends none, so a response never carries two policies. Any other value means `app`.
 * Cross-origin browser calls are allowed only from `ALLOWED_ORIGINS`, without credentials.
 * No accounts, no database and no cookies.
 
@@ -62,7 +63,7 @@ To report a vulnerability, see [SECURITY.md](SECURITY.md).
 
 ## Tests
 
-283 tests in 13 files, run with Vitest (`npm test`). They need no network and no keys.
+293 tests in 14 files, run with Vitest (`npm test`). They need no network and no keys.
 
 ## License
 

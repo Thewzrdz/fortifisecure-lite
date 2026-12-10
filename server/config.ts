@@ -20,7 +20,14 @@ export interface AppConfig {
   originAuthSecret: string | null;
   /** Public address that refused page requests are redirected to. */
   canonicalOrigin: string;
+  /**
+   * Who sends Strict-Transport-Security. "app": this server does, with max-age=63072000 and
+   * includeSubDomains. "platform": this server sends none, for hosts whose front end adds its own.
+   */
+  hstsMode: HstsMode;
 }
+
+export type HstsMode = "app" | "platform";
 
 /**
  * Used when TRUST_PROXY is unset or blank, which is the production setup (the deployment has no
@@ -35,6 +42,9 @@ export const DEFAULT_PER_CLIENT_LIMIT = 10;
 export const DEFAULT_GLOBAL_LIMIT = 60;
 export const DEFAULT_CANONICAL_ORIGIN = "https://fortifisecure.com";
 export const MIN_ORIGIN_AUTH_SECRET_LENGTH = 32;
+export const DEFAULT_HSTS_MODE: HstsMode = "app";
+/** Two years, in seconds. */
+export const HSTS_MAX_AGE = 63072000;
 
 type Warn = (message: string) => void;
 
@@ -135,6 +145,20 @@ export function parseCanonicalOrigin(value: string | undefined, warn: Warn = con
   return DEFAULT_CANONICAL_ORIGIN;
 }
 
+/**
+ * HSTS_MODE is "app" (the default; the server sends Strict-Transport-Security) or "platform" (the
+ * server sends none because the hosting platform adds its own). Case and surrounding whitespace
+ * are ignored. Any other value falls back to "app" with a warning, so a typo cannot silently
+ * remove the header.
+ */
+export function parseHstsMode(value: string | undefined, warn: Warn = console.warn): HstsMode {
+  const raw = (value ?? "").trim().toLowerCase();
+  if (raw === "") return DEFAULT_HSTS_MODE;
+  if (raw === "app" || raw === "platform") return raw;
+  warn(`HSTS_MODE must be app or platform; using ${DEFAULT_HSTS_MODE}.`);
+  return DEFAULT_HSTS_MODE;
+}
+
 /** Every setting has a safe default, so no environment variable is required. */
 export function readConfig(env: NodeJS.ProcessEnv = process.env, warn: Warn = console.warn): AppConfig {
   return {
@@ -144,5 +168,6 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env, warn: Warn = co
     globalLimit: positiveInt(env.SCAN_GLOBAL_LIMIT_PER_MINUTE, DEFAULT_GLOBAL_LIMIT, "SCAN_GLOBAL_LIMIT_PER_MINUTE", warn),
     originAuthSecret: parseOriginAuthSecret(env.ORIGIN_AUTH_SECRET, warn),
     canonicalOrigin: parseCanonicalOrigin(env.CANONICAL_ORIGIN, warn),
+    hstsMode: parseHstsMode(env.HSTS_MODE, warn),
   };
 }

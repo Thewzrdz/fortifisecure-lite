@@ -10,13 +10,21 @@
     <title>FortifiSecure</title>
   </head>
   <body class="min-h-screen bg-background">
-    <div id="root"></div>
-    <noscript>
-      <div style="max-width:34rem;margin:4rem auto;padding:1.5rem;border:1px solid #293245;background:#141a26;color:#e4ebf5;font-family:system-ui,-apple-system,sans-serif;line-height:1.5">
-        <h1 style="margin:0 0 .5rem;font-size:1.125rem;font-weight:600">JavaScript is required to run FortifiSecure</h1>
-        <p style="margin:0;color:#9aa6bd;font-size:.875rem">Enable JavaScript in your browser settings and reload this page to use the threat-intelligence triage console.</p>
+    <div id="root">
+      <!-- Static content for crawlers, link previews and the moment before the app starts. React's createRoot replaces it on mount. -->
+      <div class="min-h-[100dvh] bg-background">
+        <header class="border-b border-border/70 bg-background/95">
+          <div class="mx-auto flex max-w-[1400px] items-center px-4 py-4 sm:px-7">
+            <span><strong class="block text-sm tracking-wide">FORTIFI<span class="text-primary">SECURE</span></strong><span class="mono block text-[9px] uppercase tracking-[.2em] text-muted-foreground">triage console</span></span>
+          </div>
+        </header>
+        <main class="mx-auto max-w-[1400px] px-4 py-8 sm:px-7 sm:py-10">
+          <h1 class="max-w-3xl text-4xl font-semibold leading-[1.04] tracking-[-.04em] sm:text-6xl">FortifiSecure threat intelligence console</h1>
+          <p class="mt-5 max-w-xl text-base leading-7 text-muted-foreground">A free, no-account console that checks an IP address, domain, URL or file hash against VirusTotal, urlscan.io and AbuseIPDB. VirusTotal looks up every target type, urlscan.io scans URLs and domains, and AbuseIPDB checks IP addresses, including the addresses a domain or URL resolves to.</p>
+          <noscript><p class="mt-5 max-w-xl text-sm leading-6 text-accent">The console needs JavaScript. Enable JavaScript in your browser and reload this page to use it.</p></noscript>
+        </main>
       </div>
-    </noscript>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

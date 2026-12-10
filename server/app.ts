@@ -1,6 +1,6 @@
 import express, { type ErrorRequestHandler } from "express";
 import helmet from "helmet";
-import { readConfig, type AppConfig } from "./config";
+import { HSTS_MAX_AGE, readConfig, type AppConfig } from "./config";
 import { apiCors } from "./cors";
 import { originAuth } from "./origin-auth";
 import { registerRoutes, type RouteDeps } from "./routes";
@@ -31,7 +31,15 @@ export function createApp(options: CreateAppOptions = {}): express.Express {
   const app = express();
   app.disable("x-powered-by");
   app.set("trust proxy", config.trustProxy);
-  app.use(helmet({ contentSecurityPolicy: options.isProduction ? undefined : false, crossOriginResourcePolicy: { policy: "same-origin" } }));
+  // Strict-Transport-Security: the app sends one policy by default. With HSTS_MODE=platform it sends
+  // none, for hosts whose front end already adds its own (two policies on one response is a finding).
+  app.use(helmet({
+    contentSecurityPolicy: options.isProduction ? undefined : false,
+    crossOriginResourcePolicy: { policy: "same-origin" },
+    strictTransportSecurity: config.hstsMode === "platform"
+      ? false
+      : { maxAge: HSTS_MAX_AGE, includeSubDomains: true, preload: false },
+  }));
   app.use((_req, res, next) => {
     res.set("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=()");
     next();

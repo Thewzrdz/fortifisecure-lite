@@ -229,7 +229,7 @@ describe("origin auth on", () => {
     for (const res of refusals) {
       expect(res.headers["x-content-type-options"]).toBe("nosniff");
       expect(res.headers["x-frame-options"]).toBe("SAMEORIGIN");
-      expect(res.headers["strict-transport-security"]).toBeDefined();
+      expect(res.headers["strict-transport-security"]).toBe("max-age=63072000; includeSubDomains");
       expect(res.headers["cross-origin-resource-policy"]).toBe("same-origin");
       expect(res.headers["permissions-policy"]).toBe("camera=(), microphone=(), geolocation=(), payment=()");
       expect(res.headers["x-powered-by"]).toBeUndefined();
