@@ -131,6 +131,8 @@ export function refreshOverall(scan: ThreatScan): void {
 
 export const TTL_MS = 30 * 60 * 1000;
 export const MAX_SCANS = 500;
+/** Screenshot proxy requests allowed per client per minute. Each one is an outbound fetch of up to 5 MB. */
+export const SCREENSHOT_LIMIT_PER_MINUTE = 30;
 
 export interface Providers {
   virusTotal: typeof scanWithVirusTotal;
@@ -166,6 +168,8 @@ export function registerRoutes(app: Express, deps: RouteDeps = {}): RouteState {
   const perClient = createRateLimiter({ limit: deps.perClientLimit ?? DEFAULT_PER_CLIENT_LIMIT, windowMs: 60_000, now });
   // Server-wide cap so a spread of clients cannot exhaust the provider quotas.
   const global = createRateLimiter({ limit: deps.globalLimit ?? DEFAULT_GLOBAL_LIMIT, windowMs: 60_000, now });
+  // Per client, so repeated screenshot requests cannot turn the server into a download amplifier.
+  const screenshotLimiter = createRateLimiter({ limit: SCREENSHOT_LIMIT_PER_MINUTE, windowMs: 60_000, now });
 
   async function runScan(scan: ThreatScan, scanUrl?: string, hostname?: string): Promise<void> {
     const ipTargets = scan.targetType === "ipv4" || scan.targetType === "ipv6"
@@ -243,6 +247,10 @@ export function registerRoutes(app: Express, deps: RouteDeps = {}): RouteState {
   });
 
   app.get("/api/scans/:id/urlscan-screenshot", async (req, res) => {
+    if (!screenshotLimiter.take(clientKey(req.ip ?? req.socket.remoteAddress))) {
+      res.set("Retry-After", "60");
+      return res.status(429).json({ error: "Too many screenshot requests. Try again in a minute." });
+    }
     pruneScans();
     const scan = scans.get(req.params.id);
     const screenshot = scan?.providers.urlscan.data?.screenshot;
@@ -256,6 +264,8 @@ export function registerRoutes(app: Express, deps: RouteDeps = {}): RouteState {
     res.set("Content-Type", result.contentType);
     res.set("Content-Security-Policy", "default-src 'none'; sandbox");
     res.set("Cache-Control", "public, max-age=3600, stale-while-revalidate=86400");
+    // Reviewed: body is an image from urlscan.io with an allowlisted image type, sent with a sandbox CSP and nosniff.
+    // nosemgrep: javascript.express.security.audit.xss.direct-response-write.direct-response-write
     return res.send(result.body);
   });
 

@@ -6,15 +6,6 @@ FortifiSecure is a console that checks an IP address, domain, URL or file hash a
 
 This repository previously held a reduced version of the app. It now holds the full source.
 
-## How it works
-
-1. The browser talks only to this server, through `POST /api/scans` and `GET /api/scans/:id`.
-2. The server checks the target, starts the provider lookups in the background and returns a scan ID.
-3. The server holds the API keys and makes every call to the providers. The browser never sees a key.
-4. The page polls until the providers have finished, then shows each provider's result and a combined verdict with a confidence value.
-
-Scan results are kept in server memory for 30 minutes (at most 500 scans). The browser keeps finished results in local storage.
-
 ## Run it yourself
 
 You need Node.js 20 and your own API keys from VirusTotal, urlscan.io and AbuseIPDB. A provider without a key reports an inconclusive result and the others still work.
@@ -25,6 +16,24 @@ npm ci
 set -a; . ./.env; set +a  # the dev server does not read .env by itself
 npm run dev               # http://localhost:5000
 ```
+
+## Not built yet
+
+* No accounts, and no history shared between devices. Finished results stay in the browser's local storage.
+* One target per lookup. There is no bulk lookup and no file upload: files are checked by hash.
+* No database. Scans are kept in server memory and are lost when the server restarts.
+* The deployment setup of fortifisecure.com is not in this repository.
+
+The security self-assessment of this repository is in [SECURITY-AUDIT.md](SECURITY-AUDIT.md).
+
+## How it works
+
+1. The browser talks only to this server, through `POST /api/scans` and `GET /api/scans/:id`.
+2. The server checks the target, starts the provider lookups in the background and returns a scan ID.
+3. The server holds the API keys and makes every call to the providers. The browser never sees a key.
+4. The page polls until the providers have finished, then shows each provider's result and a combined verdict with a confidence value.
+
+Scan results are kept in server memory for 30 minutes (at most 500 scans). The browser keeps finished results in local storage.
 
 Other commands:
 
@@ -53,7 +62,7 @@ To report a vulnerability, see [SECURITY.md](SECURITY.md).
 
 ## Tests
 
-274 tests in 11 files, run with Vitest (`npm test`). They need no network and no keys.
+283 tests in 13 files, run with Vitest (`npm test`). They need no network and no keys.
 
 ## License
 

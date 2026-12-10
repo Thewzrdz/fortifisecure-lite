@@ -33,6 +33,8 @@ export function registerStatic(app: Express, publicDir: string): void {
       return;
     }
     res.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
+    // Reviewed: the path is fixed (publicDir/index.html); no request input reaches it.
+    // nosemgrep: javascript.express.security.audit.express-res-sendfile.express-res-sendfile
     res.sendFile(path.join(publicDir, "index.html"));
   });
 }

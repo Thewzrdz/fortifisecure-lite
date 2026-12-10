@@ -110,3 +110,27 @@ describe("GET /api/scans/:id/urlscan-screenshot", () => {
     expect((await request(app).get("/api/scans/nope/urlscan-screenshot")).status).toBe(404);
   });
 });
+
+describe("screenshot proxy rate limit", () => {
+  it("refuses a client with 429 after 30 screenshot requests in a minute, without fetching", async () => {
+    const app = createApp({
+      resolveHost: async () => [],
+      providers: {
+        virusTotal: async () => ({ status: "complete", reason: "ok" }),
+        urlscan: async () => ({ status: "complete", reason: "ok", data: { screenshot: GOOD } }),
+        abuseIPDB: async () => ({ status: "not_applicable", reason: "none" }),
+      },
+    });
+    const { body } = await request(app).post("/api/scans").send({ target: "example.com" });
+    await flush();
+    const path = `/api/scans/${body.id}/urlscan-screenshot`;
+    const { calls } = mockFetch(url => url.href === GOOD
+      ? new Response(new Uint8Array([137, 80, 78, 71]), { headers: { "content-type": "image/png" } })
+      : unexpected(url));
+    for (let i = 0; i < 30; i++) expect((await request(app).get(path)).status).toBe(200);
+    const refused = await request(app).get(path);
+    expect(refused.status).toBe(429);
+    expect(refused.headers["retry-after"]).toBe("60");
+    expect(calls).toHaveLength(30);
+  });
+});

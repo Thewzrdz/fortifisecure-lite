@@ -24,7 +24,11 @@ export function log(message: string, source = "express") {
 export async function setupVite(app: Express, server: Server) {
   const serverOptions: ServerOptions = {
     middlewareMode: true,
-    allowedHosts: true,
+    // The HMR websocket shares the app's HTTP server. Without this Vite opened port 24678 on all interfaces.
+    hmr: { server },
+    // Vite answers only Host values that are localhost or an IP address, plus any listed in
+    // DEV_ALLOWED_HOSTS, so a DNS-rebinding page cannot read project files through /@fs.
+    allowedHosts: (process.env.DEV_ALLOWED_HOSTS ?? "").split(",").map(host => host.trim()).filter(Boolean),
     watch: {
       usePolling: true,
       interval: 1000,
@@ -34,13 +38,8 @@ export async function setupVite(app: Express, server: Server) {
   const vite = await createViteServer({
     ...viteConfig,
     configFile: false,
-    customLogger: {
-      ...viteLogger,
-      error: (msg, options) => {
-        viteLogger.error(msg, options);
-        process.exit(1);
-      },
-    },
+    // Errors are logged only. Exiting here let one request with a malformed URL stop the dev server.
+    customLogger: viteLogger,
     server: serverOptions,
     appType: "custom",
   });
@@ -70,6 +69,8 @@ export async function setupVite(app: Express, server: Server) {
       next(e);
     }
   });
+
+  return vite;
 }
 
 export function serveStatic(app: Express) {
