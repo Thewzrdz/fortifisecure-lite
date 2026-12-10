@@ -16,6 +16,7 @@ describe("config", () => {
       globalLimit: 60,
       originAuthSecret: null,
       canonicalOrigin: "https://fortifisecure.com",
+      hstsMode: "app",
     });
     expect(parseTrustProxy("  ")).toBe(trustMeasuredProxies);
   });

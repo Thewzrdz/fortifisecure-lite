@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import request from "supertest";
 import type { ProviderResult } from "@shared/types";
 import { createApp, type CreateAppOptions } from "../server/app";
+import { readConfig } from "../server/config";
 import { TTL_MS, type Providers } from "../server/routes";
 import { flush, mockFetch, unexpected } from "./helpers";
 
@@ -175,6 +176,34 @@ describe("GET /api/scans/:id", () => {
     expect(res.headers["x-powered-by"]).toBeUndefined();
     expect(res.headers["x-content-type-options"]).toBe("nosniff");
     expect(res.headers["permissions-policy"]).toBe("camera=(), microphone=(), geolocation=(), payment=()");
+  });
+});
+
+describe("Strict-Transport-Security (HSTS_MODE)", () => {
+  const hsts = async (env: NodeJS.ProcessEnv, path = "/api/scans/x") =>
+    (await request(setup({ config: readConfig(env, () => {}) }).app).get(path)).headers["strict-transport-security"];
+
+  it("sends max-age=63072000; includeSubDomains, without preload, when HSTS_MODE is unset or app", async () => {
+    for (const env of [{}, { HSTS_MODE: "app" }, { HSTS_MODE: " APP " }]) {
+      for (const path of ["/api/scans/x", "/api/nope"]) expect(await hsts(env, path)).toBe("max-age=63072000; includeSubDomains");
+    }
+  });
+
+  it("sends no header of its own when HSTS_MODE=platform, and keeps the other helmet headers", async () => {
+    const { app } = setup({ config: readConfig({ HSTS_MODE: "platform" }) });
+    for (const path of ["/api/scans/x", "/api/nope"]) {
+      const res = await request(app).get(path);
+      expect(res.headers["strict-transport-security"]).toBeUndefined();
+      expect(res.headers["x-content-type-options"]).toBe("nosniff");
+    }
+  });
+
+  it.each(["bogus", "preload", "off", "true"])("falls back to app, with a warning, for HSTS_MODE=%j", async value => {
+    const warn = vi.fn();
+    const config = readConfig({ HSTS_MODE: value }, warn);
+    expect(config.hstsMode).toBe("app");
+    expect(warn).toHaveBeenCalledOnce();
+    expect(await hsts({ HSTS_MODE: value })).toBe("max-age=63072000; includeSubDomains");
   });
 });
 
