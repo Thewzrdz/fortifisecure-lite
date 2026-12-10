@@ -33,4 +33,10 @@ describe("development server (Vite middleware)", () => {
     expect(res.status).toBe(200);
   });
 
+  it("keeps running after a request with a malformed URL", async () => {
+    const exit = vi.spyOn(process, "exit").mockImplementation((() => undefined) as never);
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    await request(app).get("/%E0%A4%A").set("Host", "127.0.0.1:5000");
+    expect(exit).not.toHaveBeenCalled();
+  });
 });
