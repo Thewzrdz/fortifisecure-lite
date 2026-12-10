@@ -24,6 +24,8 @@ export function log(message: string, source = "express") {
 export async function setupVite(app: Express, server: Server) {
   const serverOptions: ServerOptions = {
     middlewareMode: true,
+    // The HMR websocket shares the app's HTTP server. Without this Vite opened port 24678 on all interfaces.
+    hmr: { server },
     // Vite answers only Host values that are localhost or an IP address, plus any listed in
     // DEV_ALLOWED_HOSTS, so a DNS-rebinding page cannot read project files through /@fs.
     allowedHosts: (process.env.DEV_ALLOWED_HOSTS ?? "").split(",").map(host => host.trim()).filter(Boolean),

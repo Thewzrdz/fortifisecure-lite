@@ -13,10 +13,11 @@ const packageJsonPath = "/@fs/" + path.join(root, "package.json").split(path.sep
 
 describe("development server (Vite middleware)", () => {
   const app = express();
+  const httpServer = createServer(app);
   let vite: ViteDevServer | undefined;
 
   beforeAll(async () => {
-    vite = await setupVite(app, createServer(app));
+    vite = await setupVite(app, httpServer);
   }, 60_000);
 
   afterAll(async () => {
@@ -38,5 +39,10 @@ describe("development server (Vite middleware)", () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     await request(app).get("/%E0%A4%A").set("Host", "127.0.0.1:5000");
     expect(exit).not.toHaveBeenCalled();
+  });
+
+  it("runs the HMR websocket on the app's own HTTP server instead of a separate port on all interfaces", () => {
+    const hmr = vite?.config.server.hmr;
+    expect(typeof hmr === "object" && hmr !== null ? hmr.server : undefined).toBe(httpServer);
   });
 });
