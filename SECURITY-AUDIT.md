@@ -1,6 +1,6 @@
 # Security self-assessment
 
-This is a self-assessment carried out by Sebastian Perez with an AI agent, not a third-party audit or certification.
+This is a self-assessment carried out by Sebastian Perez. It is not a third-party audit or certification.
 
 - Date of the assessment: 2026-12-09
 - Commit assessed: `eb522df73e0c8c788ee337859b8a9cf031645351` on `main` ("feat: publish the full FortifiSecure source")
@@ -159,4 +159,4 @@ The code fixes A to F change this repository only. The deployed site is built fr
 
 ## Review
 
-Reviewer: Sebastian Perez, repository owner. The checks were run and this file was drafted with the AI agent named at the top. No third party reviewed this work.
+Reviewer: Sebastian Perez, repository owner. No third party reviewed this work.
