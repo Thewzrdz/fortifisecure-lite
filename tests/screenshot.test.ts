@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { allowedScreenshotUrl, fetchScreenshot } from "../server/screenshot";
 import request from "supertest";
 import { createApp } from "../server/app";
+import { readConfig } from "../server/config";
 import { flush, json, mockFetch, unexpected } from "./helpers";
 
 const UUID = "0b0e1a2c-3d4e-4f50-8a6b-7c8d9e0f1a2b";
@@ -132,5 +133,41 @@ describe("screenshot proxy rate limit", () => {
     expect(refused.status).toBe(429);
     expect(refused.headers["retry-after"]).toBe("60");
     expect(calls).toHaveLength(30);
+  });
+});
+
+describe("screenshot proxy rate limit behind the proxy chain", () => {
+  // X-Forwarded-For as measured on fortifisecure.replit.app (see server/proxy-trust.ts): the visitor is
+  // fourth from the right; anything further left is client-supplied and must not change the key.
+  const via = (visitor: string, forged: string) => `${forged}, ${visitor}, 34.117.33.233, 35.191.0.10,34.16.170.249`;
+
+  it("keys on the visitor the scan limiter sees, not the socket peer or a forged prefix", async () => {
+    const app = createApp({
+      // Default policy with no workspace settings, so the result does not depend on the shell's environment.
+      config: readConfig({}),
+      resolveHost: async () => [],
+      providers: {
+        virusTotal: async () => ({ status: "complete", reason: "ok" }),
+        urlscan: async () => ({ status: "complete", reason: "ok", data: { screenshot: GOOD } }),
+        abuseIPDB: async () => ({ status: "not_applicable", reason: "none" }),
+      },
+    });
+    const { body } = await request(app).post("/api/scans").send({ target: "example.com" });
+    await flush();
+    const path = `/api/scans/${body.id}/urlscan-screenshot`;
+    const { calls } = mockFetch(url => url.href === GOOD
+      ? new Response(new Uint8Array([137, 80, 78, 71]), { headers: { "content-type": "image/png" } })
+      : unexpected(url));
+    for (let i = 0; i < 30; i++) {
+      const res = await request(app).get(path).set("X-Forwarded-For", via("198.51.100.7", `203.0.113.${i + 1}`));
+      expect(res.status).toBe(200);
+    }
+    const refused = await request(app).get(path).set("X-Forwarded-For", via("198.51.100.7", "203.0.113.200"));
+    expect(refused.status).toBe(429);
+    expect(refused.headers["retry-after"]).toBe("60");
+    // Another visitor behind the same proxies still gets through: the key is the visitor, not the hosting hop.
+    const other = await request(app).get(path).set("X-Forwarded-For", via("198.51.100.8", "203.0.113.1"));
+    expect(other.status).toBe(200);
+    expect(calls).toHaveLength(31);
   });
 });
