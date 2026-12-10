@@ -264,6 +264,8 @@ export function registerRoutes(app: Express, deps: RouteDeps = {}): RouteState {
     res.set("Content-Type", result.contentType);
     res.set("Content-Security-Policy", "default-src 'none'; sandbox");
     res.set("Cache-Control", "public, max-age=3600, stale-while-revalidate=86400");
+    // Reviewed: body is an image from urlscan.io with an allowlisted image type, sent with a sandbox CSP and nosniff.
+    // nosemgrep: javascript.express.security.audit.xss.direct-response-write.direct-response-write
     return res.send(result.body);
   });
 
